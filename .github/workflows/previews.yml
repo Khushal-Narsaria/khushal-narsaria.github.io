@@ -1,0 +1,451 @@
+name: Capture project screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        type: choice
+        description: Public demo to render
+        default: all
+        options:
+          - all
+          - eventflow
+          - forgeai
+          - Inventory-Order-Management-System
+          - meeting_assistant_agent
+          - predictai
+          - RAG-Document-QA
+          - resolveai
+          - Thirukkural
+
+# Demo builds use public source snapshots, local test data and no deployment credentials.
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: 7
+            name: eventflow
+            revision: 68ee202d49471988c322a230138e0cefa626f630
+          - id: 9
+            name: forgeai
+            revision: caaaf3c18c77f6e96c651f70763c49c64155bc44
+          - id: 11
+            name: Inventory-Order-Management-System
+            revision: 8468933ddda3b527d0d9556904d3b19713a75dfc
+          - id: 17
+            name: meeting_assistant_agent
+            revision: 3f7f641477182310756f1ce21ed18ce463f903b4
+          - id: 19
+            name: predictai
+            revision: af3cb0c8e8b06fd36ab9768f655a98b1a5122951
+          - id: 22
+            name: RAG-Document-QA
+            revision: 07f7a29441e450c8739057f50dd29ca4e996a86e
+          - id: 23
+            name: resolveai
+            revision: 2efc4c468fb50e3913b427a2f8e33bf086c71468
+          - id: 27
+            name: Thirukkural
+            revision: e22f8e226bbdeb49baa8779dfb0d6fcee463adc5
+    name: Preview ${{ matrix.name }}
+    env:
+      EXAMPLE: ${{ matrix.id }}
+    steps:
+      - name: Check out the public demo
+        if: inputs.project == 'all' || inputs.project == matrix.name
+        uses: actions/checkout@v4
+        with:
+          repository: Khushal-Narsaria/${{ matrix.name }}
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+          path: application
+      - uses: actions/setup-node@v4
+        if: inputs.project == 'all' || inputs.project == matrix.name
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        if: inputs.project == 'all' || inputs.project == matrix.name
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-dotnet@v4
+        if: matrix.id == 11 && (inputs.project == 'all' || inputs.project == matrix.name)
+        with:
+          dotnet-version: 9.0.x
+      - name: Prepare isolated fixtures and render screenshots
+        if: inputs.project == 'all' || inputs.project == matrix.name
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          cd application
+          ready() {
+            for i in {1..90}; do
+              if curl --max-time 3 -fs "$1" >/dev/null; then return 0; fi
+              sleep 2
+            done
+            echo "Local demo unavailable at $1"
+            exit 1
+          }
+          # Bind databases only to the disposable runner's loopback interface.
+          case "$EXAMPLE" in
+            7)
+              export DATABASE_HOST=127.0.0.1 DATABASE_PORT=3306 DATABASE_USER=eventflow DATABASE_NAME=eventflow
+              export DATABASE_PASSWORD="$(openssl rand -hex 16)" DATABASE_ALLOW_PUBLIC_KEY_RETRIEVAL=true
+              export JWT_ACCESS_SECRET="$(openssl rand -hex 32)" TICKET_SECRET="$(openssl rand -hex 32)"
+              export REDIS_URL=redis://127.0.0.1:6379 API_PORT=4100 WEB_ORIGIN=http://localhost:5173
+              export VITE_API_URL=http://localhost:4100 SEEDED_DEMO_PASSWORD_7='EventFlow!2026'
+              docker run -d -p 127.0.0.1:6379:6379 redis:7-alpine
+              docker run -d --name db -p 127.0.0.1:3306:3306 -e MYSQL_USER=eventflow -e MYSQL_DATABASE=eventflow -e MYSQL_PASSWORD="$DATABASE_PASSWORD" -e MYSQL_ROOT_PASSWORD="$DATABASE_PASSWORD" mysql:8.4
+              npm ci --no-audit
+              export NODE_ENV=test
+              for i in {1..60}; do
+                if docker exec -e MYSQL_PWD="$DATABASE_PASSWORD" db mysql -h127.0.0.1 -uroot -e 'SET GLOBAL log_bin_trust_function_creators = 1;' 2>/dev/null; then break; fi
+                sleep 2
+              done
+              npm run db:migrate
+              npm run db:seed
+              node apps/api/src/server.js &
+              ready http://localhost:4100/health
+              npm run dev -w @eventflow/web -- --port 5173 &
+              port=5173 ;;
+            9)
+              pip install -q -r requirements.txt
+              python -m forgeai serve &
+              port=7860 ;;
+            11)
+              export ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5000
+              export DatabaseProvider=Sqlite ConnectionStrings__DefaultConnection='Data Source=whms.db'
+              export SEEDED_DEMO_PASSWORD_11='123456'
+              (cd Presentation/ASPNET && dotnet build -c Release > /tmp/warehouse-build.log && dotnet run --no-launch-profile --no-build -c Release > /tmp/warehouse.log) &
+              port=5000 ;;
+            17)
+              pip install -q -r requirements.txt
+              streamlit run app.py --server.headless true --server.address 127.0.0.1 --browser.gatherUsageStats false &
+              port=8501 ;;
+            19|23)
+              if [[ "$EXAMPLE" == 19 ]]; then
+                db=predictai; image=postgres:16-alpine; port=5175
+              else
+                db=resolveai; image=pgvector/pgvector:pg16; port=5176
+              fi
+              password="$(openssl rand -hex 16)"
+              export DATABASE_URL="postgresql+psycopg://$db:$password@localhost:5432/$db"
+              export REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/1
+              export CORS_ORIGINS=http://localhost:$port VITE_API_URL=http://localhost:8000
+              export JWT_SECRET="$(openssl rand -hex 32)"
+              export SEED_DEMO_PASSWORD="Demo_$(openssl rand -hex 14)!" SEED_PASSWORD="Demo_$(openssl rand -hex 14)!"
+              export SEEDED_DEMO_PASSWORD_19="$SEED_DEMO_PASSWORD" SEEDED_DEMO_PASSWORD_23="$SEED_PASSWORD"
+              docker run -d -p 127.0.0.1:6379:6379 redis:7-alpine
+              docker run -d -e POSTGRES_USER="$db" -e POSTGRES_DB="$db" -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 "$image"
+              if [[ "$EXAMPLE" == 23 ]]; then pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.5.1; fi
+              pip install -q -r backend/requirements.txt
+              (cd frontend && npm ci --no-audit --no-fund)
+              alembic -c backend/alembic.ini upgrade head
+              if [[ "$EXAMPLE" == 19 ]]; then
+                python scripts/download.py
+                python -m machine_learning.preprocessing.etl
+                python scripts/seed.py
+              else
+                python scripts/download_data.py --model
+                python -m machine_learning.preprocessing.etl
+                export HF_HUB_OFFLINE=1
+                python scripts/seed_demo.py
+              fi
+              (cd backend && uvicorn app.main:app --port 8000) &
+              (cd backend && celery -A app.workers.celery_app worker --loglevel=WARNING --concurrency=2) &
+              (cd frontend && npx vite --port "$port" --strictPort) &
+              if [[ "$EXAMPLE" == 19 ]]; then ready http://localhost:8000/api/v1/health/live; else ready http://localhost:8000/api/v1/health; fi ;;
+            22)
+              pip install -q -r requirements-service.txt
+              PYTHONPATH=src uvicorn ragqa.service.app:app --port 8110 &
+              port=8110 ;;
+            27)
+              pip install -q -r requirements.txt playwright==1.56.0
+              python -m playwright install chromium
+              python app.py &
+              port=5000 ;;
+            *) exit 1 ;;
+          esac
+          ready "http://localhost:$port/"
+          cd ..
+          cat > capture.cjs <<'CAPTURE'
+          // CI only. Render public project examples against isolated, seeded services.
+          'use strict';
+          const fs=require('node:fs'), path=require('node:path');
+          const root=process.cwd(),repo=()=>path.join(root,'application');
+          const images={
+            "7": [
+              "docs/screenshots/01-catalog.png",
+              "docs/screenshots/02-event-detail.png",
+              "docs/screenshots/03-participant-tickets.png",
+              "docs/screenshots/04-organizer-dashboard.png",
+              "docs/screenshots/05-organizer-analytics.png",
+              "docs/screenshots/06-registration-manager.png",
+              "docs/screenshots/07-checkin-console.png",
+              "docs/screenshots/08-admin-console.png"
+            ],
+            "9": [
+              "docs/screenshots/01-overview.png",
+              "docs/screenshots/02-new-build.png",
+              "docs/screenshots/03-build-history.png",
+              "docs/screenshots/04-build-report.png",
+              "docs/screenshots/05-evaluation-lab.png",
+              "docs/screenshots/06-optimization-trace.png",
+              "docs/screenshots/07-agent-config.png",
+              "docs/screenshots/08-playground.png",
+              "docs/screenshots/09-tool-registry.png",
+              "docs/screenshots/10-regression.png"
+            ],
+            "11": [
+              "docs/screenshots/dashboard.png",
+              "docs/screenshots/login.png",
+              "docs/screenshots/movement-report.png",
+              "docs/screenshots/products.png",
+              "docs/screenshots/purchase-orders.png",
+              "docs/screenshots/sales-orders.png",
+              "docs/screenshots/stock-count.png",
+              "docs/screenshots/stock-report.png",
+              "docs/screenshots/transfer-out.png",
+              "docs/assets/dashboard.jpg",
+              "docs/assets/sales-orders.jpg",
+              "docs/assets/stock-report.jpg"
+            ],
+            "17": [
+              "docs/screenshots/app-demo.png"
+            ],
+            "19": [
+              "docs/screenshots/01-login.png",
+              "docs/screenshots/02-dashboard-manager.png",
+              "docs/screenshots/03-monitoring.png",
+              "docs/screenshots/04-asset-detail.png",
+              "docs/screenshots/05-work-orders-board.png",
+              "docs/screenshots/06-work-order-detail.png",
+              "docs/screenshots/07-analytics.png",
+              "docs/screenshots/08-models.png",
+              "docs/screenshots/09-parts.png",
+              "docs/screenshots/10-dashboard-technician.png"
+            ],
+            "22": [
+              "docs/screenshots/live-desktop.png",
+              "docs/screenshots/live-mobile.png",
+              "docs/screenshots/live-retrieval.png",
+              "docs/screenshots/live-tablet.png"
+            ],
+            "23": [
+              "docs/screenshots/01-customer-portal.jpg",
+              "docs/screenshots/02-agent-queue.jpg",
+              "docs/screenshots/03-ticket-workspace.jpg",
+              "docs/screenshots/04-recommendation-explanation.jpg",
+              "docs/screenshots/05-admin-overview.jpg",
+              "docs/screenshots/06-evaluation.jpg",
+              "docs/screenshots/07-fairness-slices.jpg",
+              "docs/screenshots/08-knowledge-base.jpg"
+            ],
+            "27": [
+              "docs/screenshots/ask-desktop.png",
+              "docs/screenshots/ask-mobile.png",
+              "docs/screenshots/ask-tablet.png",
+              "docs/screenshots/ask-tamil-desktop.png",
+              "docs/screenshots/book-desktop.png",
+              "docs/screenshots/chapter-desktop.png",
+              "docs/screenshots/chapter-mobile.png",
+              "docs/screenshots/chapter-tablet.png",
+              "docs/screenshots/home-desktop.png",
+              "docs/screenshots/home-mobile.png",
+              "docs/screenshots/home-tablet.png",
+              "docs/screenshots/login-desktop.png",
+              "docs/screenshots/narration-desktop.png",
+              "docs/screenshots/settings-desktop.png"
+            ]
+          };
+          const output=path.join(root,'previews');
+          fs.mkdirSync(output,{recursive:true});
+          async function check(page,errors) {
+            await page.evaluate(async()=>{
+              await document.fonts.ready;
+              await Promise.all([...document.images].filter(img=>{
+                const b=img.getBoundingClientRect();
+                return b.height && b.right>0 && b.top<innerHeight && b.bottom>0;
+              }).map(img=>img.decode()));
+              await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+              if(document.documentElement.scrollWidth>innerWidth+2) throw Error('Horizontal overflow');
+            });
+            if(errors.length) throw Error(errors.join('\n'));
+          }
+
+          // Run only with newly seeded loopback demo servers. No personal Chrome profile is used.
+          const demoPorts={7:5173,9:7860,11:5000,17:8501,19:5175,22:8110,23:5176,27:5000};
+          async function service(browser,i) {
+            const dir=repo(i);
+            const base='http://localhost:'+demoPorts[i]+'/';
+            const env={...process.env,BASE:base,OUT:'docs/screenshots',TAG:'live'};
+            if(i===22||i===27){
+              const {promisify}=require('node:util');
+              const exec=promisify(require('node:child_process').execFile);
+              const tmp=fs.mkdtempSync(path.join(root,'shots-'));
+              try{
+                if(i===22)await exec(process.execPath,['e2e/shots.mjs'],{cwd:dir,env:{...env,OUT:tmp},timeout:300000});
+                else await exec(process.env.PYTHON||'python3',['scripts/screenshots.py',base,tmp],{cwd:dir,timeout:300000});
+                const set=images[i].filter(p=>p.startsWith('docs/screenshots/')&&!p.includes('/pages-'));
+                for(const f of set)if(fs.statSync(path.join(tmp,path.basename(f))).size<1500)throw Error('Incomplete capture '+f);
+                for(const f of set){fs.mkdirSync(path.dirname(path.join(output,f)),{recursive:true});fs.copyFileSync(path.join(tmp,path.basename(f)),path.join(output,f));}
+              } finally{fs.rmSync(tmp,{recursive:true,force:true})}
+              return;
+            }
+            const errors=[],staged=new Map();
+            let page;
+            async function fresh(){
+              if(page)await page.close();
+              page=await browser.newPage({viewport:{width:1440,height:960},colorScheme:'light',deviceScaleFactor:1,reducedMotion:'reduce'});
+              page.setDefaultTimeout(24000);
+              page.on('pageerror',e=>errors.push(e.message));
+              page.on('response',r=>{if(r.status()>=400)console.log(r.status(),new URL(r.url()).pathname.slice(0,100))});
+            }
+            async function settled(){
+              await page.waitForLoadState('domcontentloaded');
+              await page.waitForLoadState('networkidle',{timeout:4000}).catch(()=>{});
+              await page.waitForTimeout(i===11 ? 1550 : 850);
+              if(new URL(page.url()).origin!==new URL(base).origin)throw Error('Unexpected origin');
+            }
+            async function go(route){
+              const u=new URL(route,base);
+              if(u.origin!==new URL(base).origin)throw Error('Check demo URL');
+              await page.goto(u.href);
+              await settled();
+            }
+            function link(selector){return page.locator(selector).first()}
+            async function follow(selector){
+              const a=link(selector);
+              await a.waitFor();await go(await a.getAttribute('href'));
+            }
+            async function shot(key){
+              await settled();
+              console.log('Checking',key,new URL(page.url()).pathname);
+              await check(page,errors);
+              const content=await page.locator('body').innerText();
+              if(content.trim().length<16||/internal server error|unhandled runtime error|unexpected application error|failed to fetch|could not load|not authorized|something went wrong|no report available/i.test(content))throw Error('Check screen '+key);
+              const f=typeof key==='string'?images[i].find(p=>p.startsWith('docs/screenshots/'+key+'.')):images[i].find(p=>p.startsWith('docs/screenshots/'+String(key).padStart(2,'0')+'-'));
+              if(!f)throw Error('Unexpected frame '+key);
+              if(!['login',1].includes(key)&&/\/login/i.test(page.url()))throw Error('Unexpected login screen');
+              const files=[f];
+              const alt=f.replace('/screenshots/','/assets/').replace('.png','.jpg');
+              if(images[i].includes(alt))files.push(alt);
+              for(const out of files){
+                const bytes=await page.screenshot({animations:'disabled',...(out.endsWith('.jpg')?{type:'jpeg',quality:93}:{type:'png'})});
+                if(bytes.length<3000)throw Error('Inspect '+out);
+                staged.set(out,bytes);
+                fs.mkdirSync(path.dirname(path.join(output,out)),{recursive:true});
+                fs.writeFileSync(path.join(output,out),bytes);console.log('Captured',out);
+              }
+            }
+            async function signIn(email){
+              await fresh();await go('login');
+              const password=process.env['SEEDED_DEMO_PASSWORD_'+i];
+              if(!password)throw Error('Seed the local demo and set SEEDED_DEMO_PASSWORD_'+i);
+              await page.getByLabel('Email',{exact:true}).fill(email);
+              await page.getByLabel('Password',{exact:true}).fill(password);
+              await page.getByRole('button',{name:'Sign in',exact:true}).click();
+              await page.waitForURL(u=>!u.pathname.startsWith('/login'));
+              await settled();
+            }
+            try{
+              await fresh();
+              if(i===7){
+                await go('/');await link('a[href^="/events/"]').waitFor();await shot(1);
+                await follow('a[href^="/events/"]');await shot(2);
+                await signIn('participant@northbridge.test');await go('/me');await shot(3);
+                await signIn('organizer@northbridge.test');await go('/organizer');
+                await link('a[href$="/analytics"]').waitFor();await shot(4);
+                await follow('a[href$="/analytics"]');await shot(5);
+                await go('/organizer');await follow('a[href$="/registrations"]');await shot(6);
+                await signIn('staff@northbridge.test');await go('/staff');await follow('a[href^="/staff/events/"]');await shot(7);
+                await signIn('admin@northbridge.test');await go('/admin');await shot(8);
+              }
+              if(i===9){
+                for(const [j,route] of ['overview','new','builds','builds/hr/report','evals/hr','trace/hr','config/hr','playground','tools','builds/hr_regression/REGRESSION.md'].entries()){
+                  await go('#/'+route);
+                  if(!page.url().includes('#/'+route))throw Error('Check route '+route);
+                  await shot(j+1);
+                }
+              }
+              if(i===11){
+                await go('/Accounts/Login');await link('#Email').waitFor();await shot('login');
+                if(!process.env.SEEDED_DEMO_PASSWORD_11)throw Error('Set SEEDED_DEMO_PASSWORD_11 for the isolated database');
+                await page.fill('#Email','admin@root.com');await page.fill('#Password',process.env.SEEDED_DEMO_PASSWORD_11);
+                await page.click('button[type=submit]');await page.waitForURL(u=>!u.pathname.includes('/Login'));
+                for(const [name,route] of Object.entries({dashboard:'Dashboards/DefaultDashboard',products:'Products/ProductList','sales-orders':'SalesOrders/SalesOrderList','purchase-orders':'PurchaseOrders/PurchaseOrderList','stock-count':'StockCounts/StockCountList','transfer-out':'TransferOuts/TransferOutList','stock-report':'StockReports/StockReportList','movement-report':'MovementReports/MovementReportList'})){
+                  await go('/'+route);await link('#app:not([v-cloak])').waitFor();await shot(name);
+                }
+              }
+              if(i===17){
+                await go('/');
+                const demo=page.getByText('Demo mode replays',{exact:false});
+                await page.getByRole('button',{name:'Process notes'}).waitFor();
+                if(!await demo.isVisible()){
+                  await page.getByRole('combobox').first().click();
+                  await page.getByText('Demo (recorded run, no model)',{exact:true}).last().click();
+                }
+                await demo.waitFor();
+                await page.getByRole('button',{name:'Process notes'}).click();
+                await page.getByText(/^Action items \(/).first().waitFor();await shot('app-demo');
+              }
+              if(i===19){
+                await go('/login');await page.getByLabel('Email',{exact:true}).waitFor();await shot(1);
+                await signIn('manager.north@predictai.example');await go('/');await shot(2);
+                await go('/monitoring');await shot(3);
+                await go('/assets?q=EQ-106');await follow('a[href^="/assets/"]');await shot(4);
+                await go('/work-orders?view=board');await link('a[href^="/work-orders/"]').waitFor();await shot(5);
+                await follow('a[href^="/work-orders/"]');await shot(6);
+                await go('/analytics');await shot(7);await go('/models');await shot(8);
+                await go('/parts');await shot(9);await signIn('tech.maya@predictai.example');await shot(10);
+              }
+              if(i===23){
+                await signIn('customer@resolveai.demo');await go('/support');await shot(1);
+                await signIn('agent.cards1@resolveai.demo');await go('/agent');await link('a[href^="/tickets/"]').waitFor();await shot(2);
+                const links=await page.locator('a[href^="/tickets/"]').evaluateAll(xs=>xs.map(a=>a.href));
+                for(const href of links.slice(0,12)){
+                  await go(href);
+                  const why=page.getByRole('button',{name:'Why?',exact:true}).first();
+                  try{await why.waitFor({timeout:3000})}catch{continue}
+                  await shot(3);await why.click();
+                  await page.getByText('Why this article was recommended',{exact:true}).waitFor();await shot(4);break;
+                }
+                await signIn('admin@resolveai.demo');await go('/admin');await shot(5);
+                await go('/evaluation');await shot(6);
+                await page.getByText('Slices and counterfactuals',{exact:true}).first().click();await shot(7);
+                await go('/knowledge');await shot(8);
+              }
+              const required=i===17?1:images[i].length;
+              if(staged.size!==required)throw Error('Captured '+staged.size+' of '+required+' files for '+i);
+            } finally{if(page)await page.close()}
+          }
+
+
+          async function main(){
+            const id=Number(process.argv[2]);
+            if(!images[id])throw Error('Unknown example');
+            const browser=await require('playwright').chromium.launch();
+            try{await service(browser,id)}finally{await browser.close()}
+            for(const f of images[id]){
+              const file=path.join(output,f);
+              if(!fs.existsSync(file))throw Error('Missing capture '+f);
+              console.log(f,fs.statSync(file).size);
+            }
+          }
+          main().catch(error=>{console.error(error.message);process.exitCode=1})
+
+          CAPTURE
+          node capture.cjs "$EXAMPLE"
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('previews/**') != ''
+        with:
+          name: previews-${{ matrix.id }}
+          path: previews/
+          retention-days: 2
+          if-no-files-found: error
