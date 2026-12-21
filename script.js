@@ -62,20 +62,8 @@ if (previews.length) {
   $("#next").onclick = () => preview(1);
 } else $(".showcase").hidden = true;
 
-// Stats count up to their value when they scroll into view.
-$("#stats").innerHTML = D.stats.map((s) => `<div class="stat"><b data-value="${esc(s.value)}">${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
-function countUp(el) {
-  const m = el.dataset.value.match(/^([^\d]*)([\d,]*\.?\d+)(.*)$/);
-  if (!m || reduce) return;
-  const [, pre, num, post] = m, target = parseFloat(num.replace(/,/g, "")), decimals = (num.split(".")[1] || "").length, t0 = performance.now();
-  const show = (v) => { el.textContent = pre + v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + post; };
-  (function step(now) {
-    const k = Math.min(1, (now - t0) / 1100);
-    show(target * (1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(step); else el.textContent = el.dataset.value;
-  })(t0);
-}
-
+// Keep qualifications readable from the first paint.
+$("#stats").innerHTML = D.stats.map((s) => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
 // ---------- work ----------
 const featured = D.projects.filter((p) => p.featured), rest = D.projects.filter((p) => !p.featured);
 $("#work-title").textContent = D.workTitle || "Things I have built and measured";
@@ -173,7 +161,6 @@ document.querySelectorAll("section[id]").forEach((s) => active.observe(s));
 const io = new IntersectionObserver((es) => es.forEach((en) => {
   if (!en.isIntersecting) return;
   en.target.classList.add("in");
-  en.target.querySelectorAll?.("[data-value]").forEach(countUp);
   io.unobserve(en.target);
 }), { threshold: 0.1 });
 document.querySelectorAll(".reveal, .stats").forEach((el) => io.observe(el));

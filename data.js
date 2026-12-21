@@ -381,6 +381,102 @@ window.PORTFOLIO = {
       "github": "https://github.com/Khushal-Narsaria/Fashion-Recommendation-System",
       "live": "https://khushal-narsaria.github.io/Fashion-Recommendation-System/",
       "image": "assets/projects/fashion.jpg"
+    },
+    {
+      "title": "Lead scoring",
+      "subtitle": "Compare conversion rates across score bands and filter the call list.",
+      "category": "Data",
+      "glyph": "↗",
+      "colors": [
+        "#0f6b62",
+        "#ce8d44"
+      ],
+      "metric": {
+        "value": "9,000",
+        "label": "synthetic leads"
+      },
+      "points": [
+        "Synthetic CRM data. Compare conversion rates across score bands and filter the call list."
+      ],
+      "tags": [
+        "Python",
+        "JavaScript",
+        "Analytics"
+      ],
+      "github": "https://github.com/Khushal-Narsaria/AI-Lead-Scoring-Sales-Pipeline",
+      "live": "https://khushal-narsaria.github.io/lead-scoring.html"
+    },
+    {
+      "title": "Account research",
+      "subtitle": "Trace each account ranking back to hiring signals and the source fields.",
+      "category": "Data",
+      "glyph": "◎",
+      "colors": [
+        "#64508a",
+        "#a76048"
+      ],
+      "metric": {
+        "value": "150",
+        "label": "generated company websites"
+      },
+      "points": [
+        "Fictional companies and contacts. Trace each account ranking back to hiring signals and the source fields."
+      ],
+      "tags": [
+        "Python",
+        "JavaScript",
+        "Analytics"
+      ],
+      "github": "https://github.com/Khushal-Narsaria/B2B-Lead-Intelligence-Prospect-Research",
+      "live": "https://khushal-narsaria.github.io/prospect-research.html"
+    },
+    {
+      "title": "Factory performance",
+      "subtitle": "Compare downtime by component with the risk forecast for each machine.",
+      "category": "Data",
+      "glyph": "Δ",
+      "colors": [
+        "#17566a",
+        "#ca7745"
+      ],
+      "metric": {
+        "value": "100",
+        "label": "machines in the Azure sample"
+      },
+      "points": [
+        "Azure sample data. Compare downtime by component with the risk forecast for each machine."
+      ],
+      "tags": [
+        "Python",
+        "Chart.js",
+        "Analytics"
+      ],
+      "github": "https://github.com/Khushal-Narsaria/Manufacturing-Downtime-OEE-Analytics",
+      "live": "https://khushal-narsaria.github.io/manufacturing.html"
+    },
+    {
+      "title": "Revenue planning",
+      "subtitle": "Backtest a forecast and see which accounts contribute the most risk.",
+      "category": "Data",
+      "glyph": "∿",
+      "colors": [
+        "#264779",
+        "#b06c50"
+      ],
+      "metric": {
+        "value": "1,400",
+        "label": "simulated accounts"
+      },
+      "points": [
+        "Simulated subscription data. Backtest a forecast and see which accounts contribute the most risk."
+      ],
+      "tags": [
+        "Python",
+        "JavaScript",
+        "Analytics"
+      ],
+      "github": "https://github.com/Khushal-Narsaria/Predictive-Analytics-Prioritization-Dashboard",
+      "live": "https://khushal-narsaria.github.io/forecast.html"
     }
   ],
   "skills": {

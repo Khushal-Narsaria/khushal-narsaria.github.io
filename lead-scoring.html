@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead scoring and pipeline</title>
+<style>:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#667085;--line:#e4e7ec;--c1:#2f6fed;--c2:#12a594;--c3:#f08c00;--c4:#d6336c;--c5:#7048e8;--c6:#495057}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{padding:28px 32px 8px;max-width:1280px;margin:auto}
+header h1{margin:0 0 4px;font-size:24px;letter-spacing:-.01em}
+header p{margin:0;color:var(--mut);max-width:900px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:16px 32px;max-width:1280px;margin:auto}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:26px;font-weight:650;margin-top:2px}
+.kpi .n{color:var(--mut);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0 32px 24px;max-width:1280px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.card.span2{grid-column:span 2}
+.card h2{margin:0 0 2px;font-size:15px}
+.card .sub{color:var(--mut);font-size:12px;margin-bottom:10px}
+svg text{font-size:11px;fill:var(--mut)}
+svg .val{fill:var(--ink);font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.b-hot,.b-high,.b-booked,.b-qualified,.b-won,.b-a{background:#e6f4ea;color:#137333}
+.b-warm,.b-medium,.b-review,.b-nurture,.b-b{background:#fff4e0;color:#a15c00}
+.b-cold,.b-low,.b-rejected,.b-disqualified,.b-blocked,.b-lost,.b-c{background:#fde8ec;color:#b42343}
+.b-info,.b-open,.b-d{background:#e8efff;color:#2448a8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.note{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fbfcfd}
+.note b{display:block;margin-bottom:3px}
+.note .meta{color:var(--mut);font-size:12px;margin-bottom:4px}
+.note ul{margin:4px 0 0 16px;padding:0}
+footer{color:var(--mut);font-size:12px;padding:0 32px 32px;max-width:1280px;margin:auto}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.card.span2{grid-column:auto}}
+
+:root{--brand:#10595a;--accent:#0b8a78;--bg:#f1f4f6;--mut:#556372;--line:#dbe2e7}
+html{scroll-padding-top:20px}
+body{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{padding-block:22px 8px}
+.mast,nav,.search{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mast,.search{justify-content:space-between}
+.mast{border-bottom:1px solid var(--line);padding-bottom:16px;font-size:13px;color:var(--brand)}
+.mast b{border-left:5px solid var(--accent);padding-left:10px;letter-spacing:.05em;text-transform:uppercase}
+h1{color:var(--brand)}
+header h1{font-size:clamp(27px,3vw,40px);line-height:1.18;letter-spacing:-.04em;margin:22px 0 8px}
+header p{max-width:72ch;line-height:1.65}
+nav{margin-top:18px;gap:6px}
+a{color:var(--brand);text-underline-offset:4px}
+nav a{font-weight:600;text-decoration:none;background:white;border-radius:6px;border:1px solid var(--line);padding:9px 13px;font-size:13px}
+nav a:hover,nav a:focus{color:white;background:var(--brand)}
+.kpis{margin-bottom:4px;gap:10px}
+.kpi,.card{border-radius:9px;box-shadow:0 2px 3px #18283c05}
+.kpi{padding:16px 13px}
+.kpi:first-child{background:var(--brand);border-color:var(--brand);color:white}
+.kpi:first-child :is(.l,.n){color:#f3f6ff}
+.kpi .l{font-size:11px;font-weight:600}
+.kpi .v{letter-spacing:-.04em;line-height:1.35;margin:6px 0;font-size:clamp(20px,2vw,28px);overflow-wrap:anywhere}
+.card{padding:20px;overflow-wrap:anywhere}
+.card:target{outline:2px solid var(--accent)}
+.card h2{font-size:17px;letter-spacing:-.025em}
+.card .sub{font-size:13px;margin-bottom:16px}
+.search{margin:14px 0;color:var(--mut);font-size:13px}
+.search input{max-width:100%;width:285px;padding:10px 12px;border:1px solid #b9c4d0;font:inherit;color:var(--ink);border-radius:6px}
+th{background:#f1f5f8;color:var(--brand);font-size:12px}
+td,th{padding:10px 12px}
+td{word-break:normal;overflow-wrap:normal}
+tbody tr:hover{background:#f1f6fa}
+.plot{overflow:auto}
+.plot svg{display:block;min-width:455px}
+.span2 .plot svg{min-width:780px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){header,.grid,.kpis,footer{padding-inline:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.cards{grid-template-columns:minmax(0,1fr)}.kpi .l{letter-spacing:0}.search input{font-size:16px}.mast{font-size:12px}}
+</style>
+</head>
+<body>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:13px 4%;font:500 13px system-ui;background:#172829;color:#e6f3ee"><a style="color:inherit" href="./#projects">← Khushal Narsaria</a><span>Synthetic CRM data</span><a style="color:inherit" href="https://github.com/Khushal-Narsaria/AI-Lead-Scoring-Sales-Pipeline">Source on GitHub ↗</a></div>
+<header id="top"></header>
+<main><div id="kpis" class="kpis"></div>
+<section id="grid" class="grid"></section></main>
+<footer id="foot"></footer>
+<script>window.DATA={"title":"AI-Driven Lead Scoring & Sales Pipeline Dashboard","subtitle":"Behavioural + firmographic lead scoring (three models against a points-based rule), score bands with follow-up SLAs, and SQL funnel, campaign ROI and pipeline-velocity analytics on a SQLite warehouse. Synthetic data, INR.","kpis":[{"label":"Leads analysed","value":"9,000","note":"688 still open and scored"},{"label":"Best model AUC","value":"0.865","note":"Logistic regression"},{"label":"Top-10% precision","value":"90%","note":"3.07x the 29% base rate"},{"label":"Points rule AUC","value":"0.835","note":"the usual starting point"},{"label":"Won revenue","value":"₹33.50 Cr","note":"998 deals"},{"label":"Lead → opp → close","value":"81 days","note":"average for won deals"}],"sections":[{"id":"gains","type":"line","title":"Cumulative gains on held-out leads","sub":"Share of conversions found when calling the top X% of leads","labels":["5%","10%","15%","20%","25%","30%","35%","40%","44%","49%","54%","60%","65%","70%","75%","80%","85%","90%","95%","100%"],"format":"pct","series":[{"name":"Logistic regression","values":[0.162,0.306,0.409,0.522,0.61,0.688,0.743,0.786,0.842,0.873,0.899,0.926,0.953,0.965,0.973,0.99,0.992,0.996,1,1]},{"name":"Random forest","values":[0.164,0.298,0.407,0.52,0.61,0.674,0.743,0.795,0.84,0.856,0.885,0.916,0.94,0.969,0.979,0.994,0.996,0.996,0.998,1]},{"name":"Gradient boosting","values":[0.16,0.298,0.409,0.501,0.583,0.663,0.729,0.78,0.825,0.858,0.893,0.922,0.949,0.967,0.979,0.992,0.996,1,1,1]},{"name":"Points rule","values":[0.148,0.287,0.396,0.487,0.579,0.651,0.713,0.766,0.803,0.842,0.869,0.897,0.92,0.938,0.959,0.977,0.984,0.99,0.992,1]},{"name":"Random","values":[0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1],"dash":true}]},{"id":"models","type":"bar","title":"Model comparison","sub":"Time-based split: trained on older leads, tested on 2026-08-02 to 2026-11-11","labels":["AUC","PR-AUC","Precision @ top 10%"],"format":"pct","series":[{"name":"Logistic regression","values":[0.865,0.752,0.898]},{"name":"Random forest","values":[0.86,0.74,0.873]},{"name":"Gradient boosting","values":[0.855,0.73,0.873]},{"name":"Points rule","values":[0.835,0.695,0.843]}]},{"id":"bands","type":"bar","title":"Actual conversion by score band","sub":"Bands: A = top 15%, B = next 25%, C = next 30%, D = rest","labels":["Band A","Band B","Band C","Band D"],"format":"pct","series":[{"name":"conversion","values":[0.788,0.4303,0.1542,0.0341]}]},{"id":"importance","type":"hbar","title":"What drives conversion","sub":"Drop in AUC when the feature is shuffled","labels":["Engagement index","Seniority","Days since last visit","Pricing page visits","Demo requested","Lead source","Company size","Content downloads","Personal email","Industry"],"values":[0.11,0.023,0.02,0.016,0.011,0.01,0.009,0.005,0.005,0.004],"labelWidth":160},{"id":"funnel","type":"bar","title":"Lead → opportunity rate by source","format":"pct","labels":["Referral","Organic search","Webinar","Paid search","Events","LinkedIn ads","Cold outbound"],"series":[{"name":"lead to opp","values":[0.381,0.3285,0.3273,0.2786,0.2745,0.2718,0.2226]},{"name":"opp win rate","values":[0.3826,0.4211,0.3895,0.4038,0.4091,0.422,0.4227]}]},{"id":"roi","type":"hbar","title":"Campaign ROI (won revenue ÷ spend)","labels":["Referral","Organic search","Webinar","Cold outbound","Paid search","LinkedIn ads","Events"],"values":[155.76,104.69,40.2,20.67,20.38,16.45,9.41],"extra":["CPL ₹300","CPL ₹400","CPL ₹900","CPL ₹1,200","CPL ₹1,800","CPL ₹2,600","CPL ₹3,500"],"labelWidth":130},{"id":"trend","type":"line","title":"Monthly leads and opportunities","labels":["2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"series":[{"name":"Leads","values":[499,535,526,513,511,564,463,484,529,543,515,453,485,534,497,488]},{"name":"Opportunities","values":[160,162,153,143,164,156,118,156,154,150,149,126,151,168,154,126]}]},{"id":"velocity","type":"table","title":"Pipeline velocity","sub":"From sql/analytics.sql","columns":[{"key":"stage","label":"Stage"},{"key":"deals","label":"Deals","num":true},{"key":"days_lead_to_opp","label":"Lead → opp (days)","num":true},{"key":"days_opp_to_close","label":"Opp → close (days)","num":true},{"key":"avg_amount","label":"Avg amount","num":true,"format":"inr"}],"rows":[{"stage":"Closed Lost","deals":1077,"days_lead_to_opp":15.9,"days_opp_to_close":64.1,"avg_amount":346854},{"stage":"Closed Won","deals":998,"days_lead_to_opp":16.3,"days_opp_to_close":64.9,"avg_amount":335626},{"stage":"Open","deals":365,"days_lead_to_opp":15.9,"days_opp_to_close":"","avg_amount":346710}]},{"id":"hot","type":"table","span":2,"title":"Open leads to call now","sub":"Highest conversion probability among leads whose outcome is not known yet","columns":[{"key":"lead_id","label":"Lead"},{"key":"source","label":"Source"},{"key":"industry","label":"Industry"},{"key":"seniority","label":"Seniority"},{"key":"employees","label":"Employees","num":true},{"key":"pricing_visits","label":"Pricing visits","num":true},{"key":"demo_requested","label":"Demo req.","num":true},{"key":"p_convert","label":"P(convert)","num":true,"format":"pct"},{"key":"score","label":"Score","num":true},{"key":"band","label":"Band","badge":true},{"key":"sla","label":"Follow-up SLA"}],"rows":[{"lead_id":"LD05057","source":"Paid search","industry":"Education","seniority":"Manager","employees":110,"pricing_visits":7,"demo_requested":1,"p_convert":0.9978,"score":100,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD07929","source":"Cold outbound","industry":"Education","seniority":"VP/Director","employees":269,"pricing_visits":4,"demo_requested":1,"p_convert":0.9918,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD04872","source":"Organic search","industry":"SaaS","seniority":"Manager","employees":18,"pricing_visits":4,"demo_requested":1,"p_convert":0.9918,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD08693","source":"Organic search","industry":"Fintech","seniority":"Individual contributor","employees":223,"pricing_visits":4,"demo_requested":1,"p_convert":0.9909,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD02627","source":"Paid search","industry":"Manufacturing","seniority":"C-level","employees":24,"pricing_visits":5,"demo_requested":0,"p_convert":0.9903,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD03003","source":"Organic search","industry":"Logistics","seniority":"Individual contributor","employees":160,"pricing_visits":6,"demo_requested":1,"p_convert":0.9902,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD00926","source":"Webinar","industry":"Logistics","seniority":"VP/Director","employees":16,"pricing_visits":5,"demo_requested":1,"p_convert":0.9878,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD08393","source":"Paid search","industry":"SaaS","seniority":"Student/Other","employees":262,"pricing_visits":8,"demo_requested":0,"p_convert":0.986,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD08749","source":"Cold outbound","industry":"Fintech","seniority":"C-level","employees":83,"pricing_visits":6,"demo_requested":0,"p_convert":0.9853,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD05939","source":"Cold outbound","industry":"Logistics","seniority":"Individual contributor","employees":76,"pricing_visits":5,"demo_requested":0,"p_convert":0.9834,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD01376","source":"LinkedIn ads","industry":"Healthcare","seniority":"Manager","employees":151,"pricing_visits":6,"demo_requested":0,"p_convert":0.9733,"score":99,"band":"A","sla":"Call within 1 hour; AE joins"},{"lead_id":"LD06914","source":"Webinar","industry":"Fintech","seniority":"Individual contributor","employees":209,"pricing_visits":6,"demo_requested":0,"p_convert":0.9664,"score":98,"band":"A","sla":"Call within 1 hour; AE joins"}]}],"footer":"Generated by run.py · Khushal Narsaria"};</script>
+<script>(function () {
+  const D = window.DATA;
+  const C = ["#0b8a78", "#12a594", "#f08c00", "#d6336c", "#7048e8", "#495057"];
+  const NS = "http://www.w3.org/2000/svg";
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (v, f) => {
+    if (v === null || v === undefined || v === "") return "";
+    if (typeof v !== "number") return String(v);
+    if (f === "pct") return (v * 100).toFixed(1) + "%";
+    if (f === "inr") return "₹" + (Math.abs(v) >= 1e7 ? (v / 1e7).toFixed(2) + " Cr" : Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(1) + " L" : Math.round(v).toLocaleString("en-IN"));
+    if (f === "int") return Math.round(v).toLocaleString("en-IN");
+    if (Number.isInteger(v)) return v.toLocaleString("en-IN");
+    return v.toFixed(Math.abs(v) < 10 ? 2 : 1);
+  };
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const txt = (parent, x, y, s, a) => { const t = el("text", Object.assign({ x, y }, a || {}), parent); t.textContent = s; return t; };
+  const nice = (m) => { if (m <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(m))); const n = m / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+  const legend = (card, names) => {
+    if (!names || names.length < 2) return;
+    const l = document.createElement("div"); l.className = "legend";
+    l.innerHTML = names.map((n, i) => `<span><i style="background:${C[i % C.length]}"></i>${esc(n)}</span>`).join("");
+    card.appendChild(l);
+  };
+
+  function bar(card, s) {
+    const W = s.span === 2 ? 1120 : 560, H = s.height || 240, L = 46, B = 46, T = 14, R = 8;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" }, card);
+    const series = s.series, n = s.labels.length;
+    const raw = Math.max(...series.flatMap((x) => x.values));
+    const max = s.format === "pct" && raw <= 1 && raw > 0.5 ? 1 : nice(raw * 1.08);
+    for (let i = 0; i <= 4; i++) {
+      const y = T + (H - T - B) * (1 - i / 4);
+      el("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#eef0f3" }, svg);
+      txt(svg, L - 6, y + 4, fmt((max * i) / 4, s.format === "pct" ? "pct" : s.format), { "text-anchor": "end" });
+    }
+    const gw = (W - L - R) / n, bw = Math.min(38, (gw * 0.75) / series.length);
+    s.labels.forEach((lab, i) => {
+      series.forEach((ser, j) => {
+        const v = ser.values[i], h = ((H - T - B) * v) / max;
+        const x = L + gw * i + (gw - bw * series.length) / 2 + j * bw;
+        el("rect", { x, y: H - B - h, width: bw - 2, height: Math.max(h, 0), rx: 2, fill: ser.color || C[j % C.length] }, svg);
+        if (series.length === 1) txt(svg, x + bw / 2 - 1, H - B - h - 4, fmt(v, s.format), { "text-anchor": "middle", class: "val" });
+      });
+      const t = txt(svg, L + gw * i + gw / 2, H - B + 14, lab, { "text-anchor": n > 8 ? "end" : "middle" });
+      if (n > 8) t.setAttribute("transform", `rotate(-35 ${L + gw * i + gw / 2} ${H - B + 14})`);
+    });
+    legend(card, series.map((x) => x.name));
+  }
+
+  function hbar(card, s) {
+    const rowH = 24, W = s.span === 2 ? 1120 : 560, L = s.labelWidth || 170, R = s.extra ? 150 : 70, H = s.labels.length * rowH + 8;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" }, card);
+    const max = Math.max(...s.values) || 1;
+    s.labels.forEach((lab, i) => {
+      const y = 4 + i * rowH, w = ((W - L - R) * s.values[i]) / max;
+      txt(svg, L - 8, y + 15, lab, { "text-anchor": "end" });
+      el("rect", { x: L, y: y + 3, width: Math.max(w, 1), height: rowH - 8, rx: 3, fill: (s.colors && s.colors[i]) || C[0] }, svg);
+      txt(svg, L + w + 6, y + 15, fmt(s.values[i], s.format) + (s.extra ? "  " + s.extra[i] : ""), { class: "val" });
+    });
+  }
+
+  function line(card, s) {
+    const W = s.span === 2 ? 1120 : 560, H = s.height || 240, L = 50, B = 36, T = 12, R = 10;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" }, card);
+    const all = s.series.flatMap((x) => x.values.filter((v) => v !== null));
+    const lo = s.zero === false ? Math.min(...all) * 0.95 : 0, hi = s.format === "pct" && Math.max(...all) <= 1 && Math.max(...all) > 0.5 ? 1 : nice(Math.max(...all) * 1.05);
+    const n = s.labels.length, X = (i) => L + ((W - L - R) * i) / Math.max(n - 1, 1), Y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    for (let i = 0; i <= 4; i++) {
+      const v = lo + ((hi - lo) * i) / 4;
+      el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "#eef0f3" }, svg);
+      txt(svg, L - 6, Y(v) + 4, fmt(v, s.format), { "text-anchor": "end" });
+    }
+    const step = Math.ceil(n / 10);
+    s.labels.forEach((lab, i) => { if (i % step === 0 || i === n - 1) txt(svg, X(i), H - B + 16, lab, { "text-anchor": "middle" }); });
+    if (s.band) {
+      const pts = s.band.upper.map((v, i) => (v === null ? null : [X(i), Y(v)])).filter(Boolean);
+      const low = s.band.lower.map((v, i) => (v === null ? null : [X(i), Y(v)])).filter(Boolean).reverse();
+      el("path", { d: "M" + pts.concat(low).map((p) => p.join(",")).join("L") + "Z", fill: "#0b8a78", opacity: 0.12 }, svg);
+    }
+    s.series.forEach((ser, j) => {
+      let d = "", pen = false;
+      ser.values.forEach((v, i) => { if (v === null) { pen = false; return; } d += (pen ? "L" : "M") + X(i) + "," + Y(v); pen = true; });
+      el("path", { d, fill: "none", stroke: ser.color || C[j % C.length], "stroke-width": 2, "stroke-dasharray": ser.dash ? "5 4" : "" }, svg);
+    });
+    legend(card, s.series.map((x) => x.name));
+  }
+
+  function scatter(card, s) {
+    const W = s.span === 2 ? 1120 : 560, H = s.height || 300, L = 50, B = 40, T = 12, R = 12;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" }, card);
+    const xs = s.points.map((p) => p.x), ys = s.points.map((p) => p.y);
+    const x0 = s.xmin ?? Math.min(...xs), x1 = s.xmax ?? Math.max(...xs), y0 = s.ymin ?? Math.min(...ys), y1 = s.ymax ?? Math.max(...ys);
+    const X = (v) => L + ((W - L - R) * (v - x0)) / (x1 - x0 || 1), Y = (v) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0 || 1));
+    if (s.quadrants) {
+      el("line", { x1: X(s.quadrants.x), x2: X(s.quadrants.x), y1: T, y2: H - B, stroke: "#c9ced6", "stroke-dasharray": "4 4" }, svg);
+      el("line", { x1: L, x2: W - R, y1: Y(s.quadrants.y), y2: Y(s.quadrants.y), stroke: "#c9ced6", "stroke-dasharray": "4 4" }, svg);
+      (s.quadrants.names || []).forEach((q, i) => txt(svg, i % 2 ? W - R - 4 : L + 4, i < 2 ? T + 12 : H - B - 6, q, { "text-anchor": i % 2 ? "end" : "start", class: "val" }));
+    }
+    el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "#d0d5dd" }, svg);
+    el("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: "#d0d5dd" }, svg);
+    for (let i = 0; i <= 4; i++) {
+      txt(svg, L - 6, Y(y0 + ((y1 - y0) * i) / 4) + 4, fmt(y0 + ((y1 - y0) * i) / 4, s.yformat), { "text-anchor": "end" });
+      txt(svg, X(x0 + ((x1 - x0) * i) / 4), H - B + 15, fmt(x0 + ((x1 - x0) * i) / 4, s.xformat), { "text-anchor": "middle" });
+    }
+    txt(svg, (L + W) / 2, H - 4, s.xlabel || "", { "text-anchor": "middle" });
+    const groups = [...new Set(s.points.map((p) => p.g))];
+    s.points.forEach((p) => {
+      el("circle", { cx: X(p.x), cy: Y(p.y), r: p.r || 3.2, fill: C[groups.indexOf(p.g) % C.length], opacity: 0.7 }, svg);
+      if (p.label) txt(svg, X(p.x) + 5, Y(p.y) - 4, p.label, { class: "val" });
+    });
+    legend(card, groups);
+  }
+
+  function table(card, s) {
+    const wrap = document.createElement("div"); wrap.style.overflowX = "auto";
+    const head = s.columns.map((c) => `<th${c.num ? ' style="text-align:right"' : ""}>${esc(c.label)}</th>`).join("");
+    const body = s.rows.map((r) => "<tr>" + s.columns.map((c) => {
+      const v = r[c.key];
+      if (c.badge) return `<td><span class="badge b-${esc(String(v).toLowerCase().replace(/[^a-z]/g, ""))}">${esc(v)}</span></td>`;
+      return `<td${c.num ? ' class="num"' : ""}>${esc(fmt(v, c.format))}</td>`;
+    }).join("") + "</tr>").join("");
+    wrap.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    const bar = document.createElement("div");
+    bar.className = "search";
+    const input = document.createElement("input");
+    input.type = "search";
+    input.placeholder = "Filter rows…";
+    input.setAttribute("aria-label","Filter "+s.title);
+    const count = document.createElement("output");
+    count.setAttribute("aria-live","polite");
+    const rows = Array.from(wrap.querySelectorAll("tbody tr"));
+    function filter() {
+      const query = input.value.trim().toLocaleLowerCase();
+      let found = 0;
+      rows.forEach(row => {
+        const match = Array.from(row.cells).some(cell => cell.textContent.toLocaleLowerCase().includes(query));
+        row.hidden = !match;
+        if (match) found++;
+      });
+      count.textContent = found + " of " + rows.length + " rows";
+    }
+    input.addEventListener("input",filter);
+    filter();
+    bar.append(input,count);
+    card.append(bar,wrap);
+  }
+
+  function cards(card, s) {
+    const g = document.createElement("div"); g.className = "cards";
+    g.innerHTML = s.items.map((it) => `<div class="note"><b>${esc(it.title)}</b>${it.meta ? `<div class="meta">${esc(it.meta)}</div>` : ""}${it.text ? `<div>${esc(it.text)}</div>` : ""}${it.bullets ? "<ul>" + it.bullets.map((b) => `<li>${esc(b)}</li>`).join("") + "</ul>" : ""}</div>`).join("");
+    card.appendChild(g);
+  }
+
+  const R = { bar, hbar, line, scatter, table, cards };
+  document.title = "Lead scoring and pipeline";
+  document.getElementById("top").innerHTML = "<div class=\"mast\"><b>Sales operations</b><a href=\"#grid\">Explore reports ↓</a></div><h1>Lead scoring and pipeline</h1><p>Review open leads, compare model performance and follow revenue by source. Synthetic CRM data in INR.</p><nav aria-label=\"Report sections\"><a href=\"#gains\">Model quality</a><a href=\"#bands\">Conversion</a><a href=\"#roi\">Campaign ROI</a><a href=\"#hot\">Call list</a></nav>";
+  document.getElementById("kpis").innerHTML = (D.kpis || []).map((k) => `<div class="kpi"><div class="l">${esc(k.label)}</div><div class="v">${esc(k.value)}</div><div class="n">${esc(k.note || "")}</div></div>`).join("");
+  const grid = document.getElementById("grid");
+  D.sections.forEach((s, i) => {
+    const card = document.createElement("div");
+    card.className = "card" + (s.span === 2 ? " span2" : "");
+    card.id = s.id || "s" + i;
+    card.innerHTML = `<h2>${esc(s.title)}</h2>${s.sub ? `<div class="sub">${esc(s.sub)}</div>` : ""}`;
+    grid.appendChild(card);
+    R[s.type](card, s);
+    const plot = card.querySelector("svg");
+    if (plot) {
+      const frame = document.createElement("div");
+      frame.className = "plot";
+      frame.tabIndex = 0;
+      plot.setAttribute("role","img");
+      plot.setAttribute("aria-label",s.title);
+      plot.before(frame);
+      frame.appendChild(plot);
+    }
+  });
+  document.getElementById("foot").textContent = D.footer || "";
+})();
+</script>
+</body>
+</html>
