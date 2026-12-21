@@ -29,7 +29,7 @@ const links = (p, solid) => `<div class="links">
 
 // ---------- hero ----------
 document.title = `${D.name} — ${D.role}`;
-$("#logo").innerHTML = `<b>${esc(D.short)}</b>.dev`;
+$("#logo").textContent = D.name.split(" ").map(word => word[0]).join("");
 $("#status").textContent = D.status;
 const parts = D.name.split(" ");
 $("#name").innerHTML = `${esc(parts.slice(0, -1).join(" "))} <span class="grad">${esc(parts.at(-1))}</span>`;
@@ -37,24 +37,30 @@ $("#tagline").textContent = D.tagline;
 $("#photo").alt = D.name;
 $("#socials").innerHTML = socials();
 $("#socials-footer").innerHTML = socials();
-$("#float-1").innerHTML = `<b>${esc(D.stats[0].value)}</b><span>${esc(D.stats[0].label)}</span>`;
-$("#float-2").innerHTML = `<b>${esc(D.stats[1].value)}</b><span>${esc(D.stats[1].label)}</span>`;
-$("#terminal").innerHTML = `<span class="p">$</span> cat profile.json\n{\n` +
-  Object.entries(D.terminal).map(([k, v]) => `  <span class="k">"${esc(k)}"</span>: <span class="s">"${esc(v)}"</span>`).join(",\n") + `\n}`;
-
-(() => {
-  const el = $("#role"), roles = D.roles;
-  if (reduce) { el.textContent = roles[0]; return; }
-  let r = 0, i = 0, del = false;
-  (function tick() {
-    const w = roles[r];
-    i += del ? -1 : 1;
-    el.innerHTML = esc(w.slice(0, i)) + '<span class="caret"></span>';
-    let t = del ? 30 : 65;
-    if (!del && i === w.length) { del = true; t = 1900; } else if (del && i === 0) { del = false; r = (r + 1) % roles.length; t = 300; }
-    setTimeout(tick, t);
-  })();
-})();
+$("#role").textContent = D.role;
+const previews = D.projects.filter(p => p.image && p.live);
+let current = 0;
+function preview(step) {
+  current = (current + step + previews.length) % previews.length;
+  const p = previews[current];
+  $("#position").textContent = String(current + 1).padStart(2, "0") + " / " + previews.length;
+  const link = document.createElement("a");
+  link.href = p.live;
+  link.target = "_blank";
+  link.rel = "noopener";
+  const img = new Image();
+  img.src = p.image;
+  img.alt = p.title + " interface";
+  const caption = document.createElement("strong");
+  caption.textContent = p.title + " ↗";
+  link.append(img,caption);
+  $("#preview").replaceChildren(link);
+}
+if (previews.length) {
+  preview(0);
+  $("#prev").onclick = () => preview(-1);
+  $("#next").onclick = () => preview(1);
+} else $(".showcase").hidden = true;
 
 // Stats count up to their value when they scroll into view.
 $("#stats").innerHTML = D.stats.map((s) => `<div class="stat"><b data-value="${esc(s.value)}">${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
@@ -70,9 +76,6 @@ function countUp(el) {
   })(t0);
 }
 
-const allSkills = Object.values(D.skills).flat();
-$("#marquee").innerHTML = allSkills.slice(0, 18).map((s) => `<span>${esc(s)}</span>`).join("");
-
 // ---------- work ----------
 const featured = D.projects.filter((p) => p.featured), rest = D.projects.filter((p) => !p.featured);
 $("#work-title").textContent = D.workTitle || "Things I have built and measured";
@@ -80,7 +83,7 @@ $("#work-sub").textContent = D.workSub || "";
 $("#features").innerHTML = featured.map((p) => `
   <article class="feature reveal spot" style="--c1:${p.colors[0]};--c2:${p.colors[1]}">
     <a class="shot" href="${p.live || p.github}" target="_blank" rel="noopener" aria-label="Open ${esc(p.title)}">
-      <div class="browser"><div class="browser-bar"><i></i><i></i><i></i><em>${esc((p.live || p.github).replace(/^https?:\/\//, ""))}</em></div>
+      <div class="browser">
       <img src="${p.image}" alt="Screenshot of ${esc(p.title)}" loading="lazy" /></div>
     </a>
     <div class="feat-body">
@@ -88,14 +91,14 @@ $("#features").innerHTML = featured.map((p) => `
       <h3>${esc(p.title)}</h3>
       <p class="feat-sub">${esc(p.subtitle)}</p>
       <div class="feat-metric"><b>${esc(p.metric.value)}</b><span>${esc(p.metric.label)}</span></div>
-      ${points(p.points)}
+      <details class="more"><summary>How it works</summary>${points(p.points)}</details>
       ${tags(p.tags)}
       ${links(p, true)}
     </div>
   </article>`).join("");
 
 const cats = ["All", ...new Set(rest.map((p) => p.category))];
-$("#filters").innerHTML = cats.map((c, i) => `<button type="button" class="filter${i ? "" : " active"}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+$("#filters").innerHTML = cats.map((c, i) => `<button type="button" class="filter${i ? "" : " active"}" aria-pressed="${!i}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
 $("#project-grid").innerHTML = rest.map((p) => `
   <article class="card project reveal spot" data-cat="${esc(p.category)}">
     <div class="cover" style="--c1:${p.colors[0]};--c2:${p.colors[1]}">
@@ -113,7 +116,7 @@ $("#project-grid").innerHTML = rest.map((p) => `
   </article>`).join("");
 $("#filters").addEventListener("click", (e) => {
   const b = e.target.closest(".filter"); if (!b) return;
-  document.querySelectorAll(".filter").forEach((x) => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".filter").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b)); });
   document.querySelectorAll(".project").forEach((p) => p.classList.toggle("hide", b.dataset.cat !== "All" && p.dataset.cat !== b.dataset.cat));
 });
 
@@ -141,7 +144,7 @@ $("#certs").innerHTML = D.certs.map((c) => {
 $("#contact-title").textContent = D.contactTitle || "Let's build something.";
 $("#contact-text").textContent = D.contactText;
 $("#contact-btn").href = `mailto:${D.links.email}`;
-$("#footer-text").textContent = `© ${new Date().getFullYear()} ${D.name} · Designed and built by hand, no frameworks`;
+$("#footer-text").textContent = `© ${new Date().getFullYear()} ${D.name} · Chennai, India`;
 
 // ---------- chrome: theme, menu, scroll ----------
 $("#theme-toggle").addEventListener("click", () => {
@@ -149,9 +152,14 @@ $("#theme-toggle").addEventListener("click", () => {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("theme", next); } catch (e) { /* private mode */ }
 });
-$("#menu-toggle").addEventListener("click", () => $("#nav-links").classList.toggle("open"));
 const navLinks = [...document.querySelectorAll("#nav-links a")];
-navLinks.forEach((a) => a.addEventListener("click", () => $("#nav-links").classList.remove("open")));
+function menu(open) {
+  $("#nav-links").classList.toggle("open", open);
+  $("#menu-toggle").setAttribute("aria-expanded", String(open));
+}
+$("#menu-toggle").onclick = () => menu(!$("#nav-links").classList.contains("open"));
+navLinks.forEach(a => a.onclick = () => menu(false));
+addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
 const onScroll = () => {
   $("#nav").classList.toggle("scrolled", scrollY > 10);
   $("#progress").style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`;

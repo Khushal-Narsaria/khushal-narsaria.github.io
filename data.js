@@ -3,24 +3,12 @@ window.PORTFOLIO = {
   "name": "Khushal Narsaria",
   "short": "khushal",
   "role": "AI & Software Engineer",
-  "status": "Open to AI and software engineering roles · 2027 graduate",
-  "roles": [
-    "Generative AI Engineer",
-    "Backend & Data Engineer",
-    "Full-Stack Developer"
-  ],
-  "tagline": "I build AI systems and measure them: retrieval pipelines, text-to-SQL, LLM agents and a transformer written from scratch, on top of solid backend and data engineering.",
+  "status": "Open to engineering roles · Class of 2027",
+  "tagline": "I build search tools and data systems. My projects show how I check citations, compare models and measure which predictions hold up.",
   "links": {
     "github": "https://github.com/Khushal-Narsaria",
     "linkedin": "https://www.linkedin.com/in/khushal-narsaria/",
     "email": "khushalnarsaria@gmail.com"
-  },
-  "terminal": {
-    "name": "Khushal Narsaria",
-    "role": "AI · Backend · Data",
-    "stack": "Python · SQL · PyTorch · FastAPI",
-    "based": "Chennai, India",
-    "genai": "RAG · Agents · Text-to-SQL · Evals"
   },
   "stats": [
     {
@@ -306,7 +294,7 @@ window.PORTFOLIO = {
       "image": "assets/projects/dsp.jpg"
     },
     {
-      "title": "GoCart",
+      "title": "Gearloft · GoCart",
       "subtitle": "Full-stack e-commerce platform",
       "category": "Full-Stack",
       "glyph": "{ }",
@@ -495,7 +483,7 @@ window.PORTFOLIO = {
   ],
   "contactText": "I'm looking for AI engineering and software engineering roles and internships. Whether you have an opportunity or just want to talk about a project, my inbox is open.",
   "skin": "grid",
-  "workTitle": "Things I have built and measured",
-  "workSub": "Each project ships with a live demo, tests in CI, and numbers for what works and what does not.",
-  "contactTitle": "Let's build something."
+  "workTitle": "Projects in depth",
+  "workSub": "Try each demo, see how I evaluated it, or read the code.",
+  "contactTitle": "Get in touch"
 };
