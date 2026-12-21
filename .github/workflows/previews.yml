@@ -138,7 +138,7 @@ jobs:
               export DATABASE_URL="postgresql+psycopg://$db:$password@localhost:5432/$db"
               export REDIS_URL=redis://localhost:6379/0 CELERY_BROKER_URL=redis://localhost:6379/1
               export CORS_ORIGINS=http://localhost:$port VITE_API_URL=http://localhost:8000
-              export JWT_SECRET="$(openssl rand -hex 32)"
+              export JWT_SECRET="$(openssl rand -hex 32)" ATTACHMENT_SIGNING_SECRET="$(openssl rand -hex 32)"
               export SEED_DEMO_PASSWORD="Demo_$(openssl rand -hex 14)!" SEED_PASSWORD="Demo_$(openssl rand -hex 14)!"
               export SEEDED_DEMO_PASSWORD_19="$SEED_DEMO_PASSWORD" SEEDED_DEMO_PASSWORD_23="$SEED_PASSWORD"
               docker run -d -p 127.0.0.1:6379:6379 redis:7-alpine
@@ -329,7 +329,7 @@ jobs:
               console.log('Checking',key,new URL(page.url()).pathname);
               await check(page,errors);
               const content=await page.locator('body').innerText();
-              if(content.trim().length<16||/internal server error|unhandled runtime error|unexpected application error|failed to fetch|could not load|not authorized|something went wrong|no report available/i.test(content))throw Error('Check screen '+key);
+              if(content.trim().length<16||/internal server error|unhandled runtime error|unexpected application error|failed to fetch|could not load|not authorized|something went wrong|no report available|page not found|this page hit an error|something went wrong with this page/i.test(content))throw Error('Check screen '+key);
               const f=typeof key==='string'?images[i].find(p=>p.startsWith('docs/screenshots/'+key+'.')):images[i].find(p=>p.startsWith('docs/screenshots/'+String(key).padStart(2,'0')+'-'));
               if(!f)throw Error('Unexpected frame '+key);
               if(!['login',1].includes(key)&&/\/login/i.test(page.url()))throw Error('Unexpected login screen');
@@ -362,13 +362,13 @@ jobs:
                 await signIn('participant@northbridge.test');await go('/me');await shot(3);
                 await signIn('organizer@northbridge.test');await go('/organizer');
                 await link('a[href$="/analytics"]').waitFor();await shot(4);
-                await follow('a[href$="/analytics"]');await shot(5);
-                await go('/organizer');await follow('a[href$="/registrations"]');await shot(6);
+                const eventLink=async suffix=>{const a=page.locator('tr').filter({hasText:'Campus AI Symposium'}).locator('a[href$="/'+suffix+'"]');await a.waitFor();await go(await a.getAttribute('href'))};await eventLink('analytics');await shot(5);
+                await go('/organizer');await eventLink('registrations');await shot(6);
                 await signIn('staff@northbridge.test');await go('/staff');await follow('a[href^="/staff/events/"]');await shot(7);
                 await signIn('admin@northbridge.test');await go('/admin');await shot(8);
               }
               if(i===9){
-                for(const [j,route] of ['overview','new','builds','builds/hr/report','evals/hr','trace/hr','config/hr','playground','tools','builds/hr_regression/REGRESSION.md'].entries()){
+                for(const [j,route] of ['overview','new','builds','builds/hr/report','evals/hr','trace/hr','config/hr','playground','tools','builds/hr/REGRESSION.md'].entries()){
                   await go('#/'+route);
                   if(!page.url().includes('#/'+route))throw Error('Check route '+route);
                   await shot(j+1);
